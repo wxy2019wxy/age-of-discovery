@@ -222,6 +222,7 @@
                 <div class="flex justify-between"><span class="font-medium">船尾铰链舵角</span><span id="s3d-rudder-val" class="font-mono text-[var(--primary)]">0° 直航</span></div>
                 <input id="s3d-rudder" type="range" min="-35" max="35" value="0" class="w-full accent-[var(--primary)]" />
               </div>
+              <div id="s3d-live-explain" class="sm:col-span-3 pt-2 border-t border-[var(--border)] text-xs leading-relaxed text-[var(--foreground)]"></div>
             </div>
           </div>
 
@@ -2236,13 +2237,30 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
       lines.push({ a: [st.x, st.deckY + 5, 0], b: [st.x - 6, st.deckY + 17, 0], color: '#d97706', width: 2.5 });
       faces.push({ pts: [[st.x - 9, st.deckY + 15, -3], [st.x - 3, st.deckY + 15, -3], [st.x - 3, st.deckY + 23, 3], [st.x - 9, st.deckY + 23, 3]], color: [254, 240, 138], stroke: '#b45309', alpha: 1 });
 
-      // Deep Keel Beam
-      faces.push({ pts: [[-halfL + 4, keelDepth - 6.5, 0], [halfL - 10, keelDepth - 4, 0], [halfL - 6, keelDepth + 4, 0], [-halfL + 4, keelDepth + 4, 0]], color: [56, 189, 248], stroke: '#0284c7', alpha: s3dXray ? 0.96 : 0.80 });
+      // Authentic Pitch-Tarred Oak Deep Keel Beam (only highlighted in X-Ray mode!)
+      faces.push({
+        pts: [[-halfL + 3, keelDepth - 6.5, 0], [halfL - 12, keelDepth - 4.2, 0], [halfL - 4, keelDepth + 4, 0], [-halfL + 3, keelDepth + 4, 0]],
+        color: s3dXray ? [38, 152, 218] : [48, 28, 16],
+        stroke: s3dXray ? '#7dd3fc' : '#1c0f07',
+        alpha: s3dXray ? 0.96 : 1.0
+      });
 
-      // Hinged Rudder
-      const rRad = (rudderDeg * Math.PI) / 180, rLen = 17;
-      const rx = -halfL - Math.cos(rRad) * rLen, rz = Math.sin(rRad) * rLen;
-      faces.push({ pts: [[-halfL, keelDepth - 5.5, 0], [rx, keelDepth - 4, rz], [rx, deckBase + 5, rz], [-halfL, deckBase + 7, 0]], color: [245, 158, 11], stroke: '#fef3c7', alpha: 1 });
+      // Authentic Sculpted Oak Sternpost Rudder with Wrought-Iron Pintle Straps!
+      const rRad = (rudderDeg * Math.PI) / 180;
+      const rLenBot = 16, rLenTop = 9;
+      const rxB = -halfL - Math.cos(rRad) * rLenBot, rzB = Math.sin(rRad) * rLenBot;
+      const rxT = -halfL - Math.cos(rRad) * rLenTop, rzT = Math.sin(rRad) * rLenTop;
+      faces.push({
+        pts: [[-halfL, keelDepth - 5.5, 0], [rxB, keelDepth - 4.5, rzB], [rxT, deckBase + 4.5, rzT], [-halfL, deckBase + 6, 0]],
+        color: [108, 62, 28], stroke: '#2c1507', alpha: 1
+      });
+      // 3 wrought-iron hinge straps across rudder & sternpost + wooden tiller
+      [0.2, 0.52, 0.82].forEach(frac => {
+        const hy = (keelDepth - 5) + (deckBase + 5 - (keelDepth - 5)) * frac;
+        const hLen = rLenBot + (rLenTop - rLenBot) * frac;
+        lines.push({ a: [-halfL + 5, hy, 0], b: [-halfL - Math.cos(rRad) * (hLen * 0.82), hy, Math.sin(rRad) * (hLen * 0.82)], color: '#334155', width: 2.8 });
+      });
+      lines.push({ a: [-halfL, deckBase + 5.5, 0], b: [-halfL + 16 * Math.cos(rRad), deckBase + 7.5, -14 * Math.sin(rRad)], color: '#78350f', width: 3.0 });
 
       // Internal Cutaway Structure (Oak Ribs, Ballast, Water Casks & Spice Crates)
       if (s3dXray) {
@@ -2331,22 +2349,39 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
         }
       };
 
-      // Curved 3D Lateen Triangular Sail with optional Red Cross!
+      // Smooth High-Poly 6x6 Curved 3D Lateen Triangular Sail with Sewn Seams & True Order of Christ Cross!
       const addLateenSail = (mx, mastTopY, scale, hasCross) => {
         const cosT = Math.cos(tRad), sinT = Math.sin(tRad);
         const lp = (lx, ly, lz) => [mx + lx * cosT - lz * sinT, ly, lx * sinT + lz * cosT];
-        const peak = lp(-36 * scale, mastTopY + 28 * scale, 0);
-        const tack = lp(38 * scale, deckBase + 16, 0);
-        const clew = lp(-38 * scale, deckBase + 20, billow * 1.15);
-        const m1 = lp(1 * scale, (mastTopY + 28 * scale + deckBase + 16) * 0.5, billow * 0.45);
-        const m2 = lp(-37 * scale, (mastTopY + 28 * scale + deckBase + 20) * 0.5, billow * 0.95);
-        const m3 = lp(0, deckBase + 18, billow * 0.85);
-        const center = lp(-10 * scale, deckBase + 36 * scale, billow * 1.3);
-        lines.push({ a: tack, b: peak, color: '#6b3410', width: 4.0 });
-        [[tack, m1, center], [m1, peak, center], [peak, m2, center], [m2, clew, center], [clew, m3, center], [m3, tack, center]].forEach((tri, idx) => {
-          const isEmblem = hasCross && (idx === 1 || idx === 4);
-          faces.push({ pts: tri, color: isEmblem ? [225, 55, 48] : [253, 246, 227], stroke: 'rgba(146,64,14,0.24)', alpha: 0.97 });
-        });
+        const A = [38 * scale, deckBase + 15];            // tack (front low corner)
+        const B = [-38 * scale, mastTopY + 30 * scale];   // peak (high aft tip of lateen yard)
+        const C = [-40 * scale, deckBase + 19];           // clew (lower aft corner)
+        const Nsub = 6;
+        const ptAt = (u, v) => {
+          const w = 1 - u - v;
+          const lx = A[0] * w + B[0] * u + C[0] * v;
+          const ly = A[1] * w + B[1] * u + C[1] * v;
+          const camber = Math.sin(Math.min(1, u + v) * Math.PI) * Math.sin((v / Math.max(0.01, u + v)) * Math.PI);
+          const lz = billow * 1.25 * Math.pow(Math.max(0, camber), 0.72);
+          return lp(lx, ly, lz);
+        };
+        // Long diagonal lateen yard spar (dark oak)
+        lines.push({ a: lp(A[0], A[1], 0), b: lp(B[0], B[1], 0), color: '#5c2c0c', width: 4.4 });
+        // Sheet rope from clew down to aft deck
+        lines.push({ a: ptAt(0, 1), b: [mx - 42 * scale, deckBase + 4, 0], color: 'rgba(180,145,95,0.72)', width: 1.3 });
+        for (let i = 0; i < Nsub; i++) {
+          for (let j = 0; j < Nsub - i; j++) {
+            const u0 = i / Nsub, v0 = j / Nsub, u1 = (i + 1) / Nsub, v1 = (j + 1) / Nsub;
+            const uc = u0 + 1 / (3 * Nsub), vc = v0 + 1 / (3 * Nsub);
+            const isCross = hasCross && ((Math.abs(uc - 0.34) < 0.08 && vc > 0.16 && vc < 0.56) || (Math.abs(vc - 0.35) < 0.08 && uc > 0.14 && uc < 0.54));
+            faces.push({ pts: [ptAt(u0, v0), ptAt(u1, v0), ptAt(u0, v1)], color: isCross ? [208, 34, 34] : [253, 246, 228], stroke: 'rgba(146,64,14,0.18)', alpha: 0.98 });
+            if (i + j + 2 <= Nsub) {
+              const uc2 = u1 - 1 / (3 * Nsub), vc2 = v1 - 1 / (3 * Nsub);
+              const isCross2 = hasCross && ((Math.abs(uc2 - 0.34) < 0.08 && vc2 > 0.16 && vc2 < 0.56) || (Math.abs(vc2 - 0.35) < 0.08 && uc2 > 0.14 && uc2 < 0.54));
+              faces.push({ pts: [ptAt(u1, v0), ptAt(u1, v1), ptAt(u0, v1)], color: isCross2 ? [208, 34, 34] : [250, 242, 220], stroke: 'rgba(146,64,14,0.18)', alpha: 0.98 });
+            }
+          }
+        }
       };
 
       // Shrouds + Woven Ratline Ladder Rungs (绳梯网) climbing to Crow's Nest!
@@ -2422,8 +2457,8 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
       else { bg.addColorStop(0, '#091120'); bg.addColorStop(0.56, '#0f233f'); bg.addColorStop(1, '#08172b'); }
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-      const roll = Math.sin(mapTick * 0.05) * (s3dWind * 0.0075);
-      const heave = Math.sin(mapTick * 0.07) * (s3dWind * 0.24);
+      const roll = s3dDrydock ? 0 : Math.sin(mapTick * 0.05) * (s3dWind * 0.0075);
+      const heave = s3dDrydock ? 0 : Math.sin(mapTick * 0.07) * (s3dWind * 0.24);
       const cy = Math.cos(s3dYaw), sy = Math.sin(s3dYaw);
       const cp = Math.cos(s3dPitch), sp = Math.sin(s3dPitch);
       const fov = 760 * s3dZoom, camDist = 385;
@@ -2441,31 +2476,94 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
         return { sx: W * 0.5 + x1 * sc, sy: H * 0.61 - y2 * sc, z: z2, v: [x1, y2, z2] };
       };
 
-      // Animated 3D Ocean Surface Waves (or Museum Drydock Floor Grid!)
+      // FULL-BLEED REALISTIC HORIZON SKY & OCEAN (or Museum Blueprint Drydock Studio!)
       if (!s3dDrydock) {
-        for (let gz = -140; gz < 140; gz += 28) {
-          for (let gx = -168; gx < 168; gx += 28) {
-            const wy0 = -2 + Math.sin(gx * 0.045 + mapTick * 0.08) * (1.2 + s3dWind * 0.28);
-            const wy1 = -2 + Math.sin((gx + 28) * 0.045 + mapTick * 0.08) * (1.2 + s3dWind * 0.28);
-            const a = project3D([gx, wy0, gz], false), b = project3D([gx + 28, wy1, gz], false);
-            const c = project3D([gx + 28, wy1, gz + 28], false), d = project3D([gx, wy0, gz + 28], false);
-            const waveLit = 0.5 + Math.cos(gx * 0.045 + mapTick * 0.08) * 0.18;
-            ctx.fillStyle = isLight
-              ? `rgba(${Math.round(35 * waveLit)}, ${Math.round(145 * waveLit + 30)}, ${Math.round(215 * waveLit + 30)}, 0.26)`
-              : `rgba(${Math.round(12 * waveLit)}, ${Math.round(74 * waveLit + 18)}, ${Math.round(138 * waveLit + 28)}, 0.34)`;
-            ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.28)' : 'rgba(56,189,248,0.16)';
-            ctx.lineWidth = 0.8;
-            ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.lineTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.closePath();
-            ctx.fill(); ctx.stroke();
+        const horizonY = Math.max(80, Math.min(H - 120, H * 0.61 - Math.sin(s3dPitch) * 320));
+        const skyG = ctx.createLinearGradient(0, 0, 0, horizonY);
+        if (isLight) { skyG.addColorStop(0, '#93c5fd'); skyG.addColorStop(0.55, '#dbeafe'); skyG.addColorStop(1, '#f0f9ff'); }
+        else { skyG.addColorStop(0, '#040b18'); skyG.addColorStop(0.6, '#0c1f3d'); skyG.addColorStop(1, '#16355e'); }
+        ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, horizonY + 2);
+
+        const seaG = ctx.createLinearGradient(0, horizonY, 0, H);
+        if (isLight) { seaG.addColorStop(0, '#2563a8'); seaG.addColorStop(0.35, '#1a538f'); seaG.addColorStop(1, '#0d3460'); }
+        else { seaG.addColorStop(0, '#0c2747'); seaG.addColorStop(0.4, '#071b33'); seaG.addColorStop(1, '#030d1c'); }
+        ctx.fillStyle = seaG; ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Crisp sunlit ocean swell ripples & specular wave glints
+        for (let row = 0; row < 26; row++) {
+          const t = Math.pow(row / 25, 1.55);
+          const wy = horizonY + 4 + t * (H - horizonY - 8);
+          const phase = mapTick * (0.04 + t * 0.05) + row * 1.7;
+          ctx.strokeStyle = isLight ? `rgba(224,242,254,${0.12 + t * 0.22})` : `rgba(125,211,252,${0.08 + t * 0.14})`;
+          ctx.lineWidth = 0.8 + t * 1.4;
+          for (let seg = 0; seg < 10; seg++) {
+            const x0 = ((seg * 138 + Math.sin(phase + seg) * 26 + mapTick * (0.4 + t * 0.8)) % (W + 140)) - 70;
+            const len = 36 + t * 64;
+            ctx.beginPath();
+            ctx.moveTo(x0, wy);
+            ctx.quadraticCurveTo(x0 + len * 0.5, wy - (1.2 + t * 2.4), x0 + len, wy);
+            ctx.stroke();
           }
         }
+
+        // Animated 3D Bow Wave & Foaming Wake around Ship Waterline!
+        const wakeCenter = project3D([0, -2, 0], false);
+        ctx.save();
+        ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.62)' : 'rgba(186,230,253,0.42)';
+        for (let k = 0; k < 3; k++) {
+          const expand = ((mapTick * 0.8 + k * 28) % 84) / 84;
+          ctx.globalAlpha = (1 - expand) * 0.55;
+          ctx.lineWidth = 2.2 - expand * 1.2;
+          const pBow = project3D([78 + expand * 14, -1, 0], false);
+          const pStbd = project3D([-75 - expand * 34, -1, 26 + expand * 38], false);
+          const pPort = project3D([-75 - expand * 34, -1, -(26 + expand * 38)], false);
+          ctx.beginPath();
+          ctx.moveTo(pPort.sx, pPort.sy);
+          ctx.quadraticCurveTo(pBow.sx, pBow.sy, pStbd.sx, pStbd.sy);
+          ctx.stroke();
+        }
+        ctx.restore();
       } else {
-        // Museum Drydock Cradle Grid under keel
-        ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.26)' : 'rgba(148,163,184,0.20)'; ctx.lineWidth = 1;
+        // Museum Blueprint Drydock Studio
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        if (isLight) { bg.addColorStop(0, '#f8fafc'); bg.addColorStop(0.75, '#e2e8f0'); bg.addColorStop(1, '#cbd5e1'); }
+        else { bg.addColorStop(0, '#0b1324'); bg.addColorStop(0.75, '#111c33'); bg.addColorStop(1, '#1e293b'); }
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.22)' : 'rgba(148,163,184,0.18)'; ctx.lineWidth = 1;
         for (let g = -168; g <= 168; g += 28) {
-          const a = project3D([g, -34, -112], false), b = project3D([g, -34, 112], false);
+          const a = project3D([g, -34, -96], false), b = project3D([g, -34, 96], false);
           ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
         }
+        for (let gz = -96; gz <= 96; gz += 32) {
+          const a = project3D([-168, -34, gz], false), b = project3D([168, -34, gz], false);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+        // Wooden keel blocks supporting hull in drydock
+        [-50, -16, 18, 50].forEach(bx => {
+          const p1 = project3D([bx - 6, -34, 0], false), p2 = project3D([bx + 6, -34, 0], false);
+          const p3 = project3D([bx + 5, -20, 0], false), p4 = project3D([bx - 5, -20, 0], false);
+          ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.closePath(); ctx.fill(); ctx.stroke();
+        });
+      }
+
+      // 3D Wind Airflow Ribbons showing breeze direction hitting the sails!
+      if (!s3dDrydock) {
+        ctx.save();
+        ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.58)' : 'rgba(125,211,252,0.42)';
+        ctx.lineWidth = 1.6;
+        for (let wi = 0; wi < 4; wi++) {
+          const wy = 42 + wi * 24;
+          const wz = -58 + wi * 38;
+          const shift = ((mapTick * (1.2 + s3dWind * 0.25) + wi * 65) % 240) - 120;
+          const p0 = project3D([shift - 36, wy, wz], false);
+          const p1 = project3D([shift + 14, wy, wz], false);
+          ctx.beginPath(); ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy); ctx.stroke();
+          const ang = Math.atan2(p1.sy - p0.sy, p1.sx - p0.sx);
+          ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p1.sx - 7 * Math.cos(ang - 0.5), p1.sy - 7 * Math.sin(ang - 0.5));
+          ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p1.sx - 7 * Math.cos(ang + 0.5), p1.sy - 7 * Math.sin(ang + 0.5)); ctx.stroke();
+        }
+        ctx.restore();
       }
 
       const geom = build3DShipGeometry(s3dModel, s3dTrim, s3dWind, s3dRudder, mapTick);
@@ -2516,12 +2614,33 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
           const pp = project3D(pin.p);
           projectedPins.push({ id: pin.id, sx: pp.sx, sy: pp.sy });
           const isSel = pin.id === s3dSelectedPin;
-          ctx.fillStyle = isSel ? cssVar('--primary', '#3b82f6') : 'rgba(15,23,42,0.88)';
+          if (isSel) {
+            // Crisp leader-line callout badge for the active structure!
+            const lx = pp.sx > W * 0.55 ? pp.sx - 190 : pp.sx + 28;
+            const ly = Math.max(66, pp.sy - 36);
+            ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(pp.sx, pp.sy); ctx.lineTo(lx + (pp.sx > W * 0.55 ? 168 : 0), ly + 14); ctx.stroke();
+            ctx.font = 'bold 12px sans-serif';
+            const tw = ctx.measureText(pin.label).width + 18;
+            ctx.fillStyle = isLight ? 'rgba(255,255,255,0.96)' : 'rgba(15,23,42,0.94)';
+            ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.roundRect(lx, ly, tw, 28, 7); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc'; ctx.textAlign = 'left';
+            ctx.fillText(pin.label, lx + 9, ly + 18);
+          }
+          ctx.fillStyle = isSel ? '#1d4ed8' : 'rgba(15,23,42,0.88)';
           ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(pp.sx, pp.sy, isSel ? 14 : 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
           ctx.fillText(`${pin.id + 1}`, pp.sx, pp.sy + 4);
         });
+      }
+      // Update live manipulation explanation bar
+      const expEl = document.getElementById('s3d-live-explain');
+      if (expEl) {
+        const trimDesc = Math.abs(s3dTrim) < 12 ? '帆面近乎正横，适合顺风全速推进' : (s3dTrim > 0 ? `斜桁向右偏转 +${s3dTrim}°，可将侧逆风引导成弯曲机翼升力` : `斜桁向左偏转 ${s3dTrim}°，正在向另一舷受风切风`);
+        const rudderDesc = s3dRudder === 0 ? '尾舵回中直航' : (s3dRudder > 0 ? `右舵 ${s3dRudder}°，水流推船尾向左摆、船头向右转` : `左舵 ${Math.abs(s3dRudder)}°，水流推船尾向右摆、船头向左转`);
+        expEl.innerHTML = `<strong class="text-[var(--primary)]">操控力学实时解说：</strong>${trimDesc}；当前 <strong>${s3dWind} 级海风</strong>（帆面鼓胀 + 旗帜飘扬）；${rudderDesc}。${s3dXray ? ' <span class="text-[var(--warning)] font-semibold">（已开启透视：蓝色深龙骨、橡木肋骨、压舱石与货舱一目了然）</span>' : ''}`;
       }
     }
 
@@ -2618,35 +2737,93 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
       if (!canvas) return;
       const W = 1280, H = 580, ctx = setupHiDPI(canvas, W, H);
       const isLight = detectLightTheme();
-      const fg = cssVar('--foreground', '#e2e8f0'), ok = cssVar('--success', '#22c55e'), warn = cssVar('--warning', '#f59e0b'), err = cssVar('--error', '#ef4444'), primary = cssVar('--primary', '#3b82f6'), blue = cssVar('--chart-1', '#38bdf8');
+      const ink = isLight ? '#0f172a' : '#f8fafc';
+      const ok = isLight ? '#15803d' : '#22c55e', warn = isLight ? '#d97706' : '#f59e0b', err = isLight ? '#dc2626' : '#ef4444', primary = isLight ? '#1d4ed8' : '#3b82f6', blue = isLight ? '#0284c7' : '#38bdf8';
 
-      ctx.fillStyle = isLight ? '#d8eafe' : '#0b192c'; ctx.fillRect(0, 0, W, H);
+      // 1. Rich Atlantic Depth Gradient + Coastal Shallows near Cape Bojador
+      const seaG = ctx.createLinearGradient(0, 0, 1060, 0);
+      if (isLight) { seaG.addColorStop(0, '#1e5e9c'); seaG.addColorStop(0.72, '#2d7ac0'); seaG.addColorStop(0.92, '#5cb5df'); seaG.addColorStop(1, '#9be0f2'); }
+      else { seaG.addColorStop(0, '#07172b'); seaG.addColorStop(0.75, '#0c2745'); seaG.addColorStop(1, '#12466e'); }
+      ctx.fillStyle = seaG; ctx.fillRect(0, 0, W, H);
+
       const rate = zSlow ? 0.35 : 1.0;
-      ctx.strokeStyle = isLight ? 'rgba(37, 99, 235, 0.22)' : 'rgba(56, 189, 248, 0.22)'; ctx.lineWidth = 2;
-      for (let col = 60; col <= 980; col += 88) {
-        const yOff = ((mapTick * 2.1 * rate) + col * 1.9) % H;
-        ctx.beginPath(); ctx.moveTo(col + 8, yOff - 38); ctx.lineTo(col - 6, yOff + 22); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(col - 11, yOff + 13); ctx.lineTo(col - 6, yOff + 23); ctx.lineTo(col + 1, yOff + 15); ctx.stroke();
+      // Crisp ocean swell ripples
+      ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.18)' : 'rgba(125,211,252,0.12)'; ctx.lineWidth = 1.3;
+      for (let ry = 28; ry < H; ry += 42) {
+        for (let rx = 30; rx < 980; rx += 110) {
+          const sx = rx + ((ry * 13) % 55);
+          const sy = (ry + mapTick * 0.55 * rate) % H;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + 18, sy - 4, sx + 36, sy); ctx.stroke();
+        }
       }
 
-      // West Africa Sahara + Cape Bojador
-      ctx.fillStyle = isLight ? '#e8d5a8' : '#4a3d2d'; ctx.strokeStyle = isLight ? '#b08e52' : '#8a724d'; ctx.lineWidth = 2.5;
+      // Crisp animated NE Trade Wind + Canary Current streamlines (flowing NNE -> SSW)
+      ctx.strokeStyle = isLight ? 'rgba(224,242,254,0.62)' : 'rgba(125,211,252,0.36)'; ctx.lineWidth = 2.0; ctx.lineCap = 'round';
+      for (let col = 95; col <= 920; col += 102) {
+        for (let k = 0; k < 2; k++) {
+          const yOff = ((mapTick * 2.2 * rate) + col * 1.7 + k * (H * 0.5)) % H;
+          const x0 = col + 10, y0 = yOff - 32, x1 = col - 8, y1 = yOff + 24;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x1 - 5, y1 - 9); ctx.lineTo(x1, y1); ctx.lineTo(x1 + 7, y1 - 6); ctx.stroke();
+        }
+      }
+
+      // 2. Detailed West Africa Sahara Coastline + Dune Shading + Cape Bojador Reef Breakers!
+      ctx.save();
       ctx.beginPath(); ctx.moveTo(1060, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(1015, H);
-      ctx.quadraticCurveTo(985, 430, 955, 345); ctx.quadraticCurveTo(995, 250, 1025, 130); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(239,68,68,0.20)'; ctx.beginPath(); ctx.arc(952, 348, 48, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = fg; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('西非·撒哈拉', 1160, 210);
-      ctx.fillStyle = err; ctx.font = 'bold 14px sans-serif'; ctx.fillText('⚠ 博哈多尔角暗礁', 1075, 354);
+      ctx.quadraticCurveTo(985, 430, 955, 345); ctx.quadraticCurveTo(995, 250, 1025, 130); ctx.closePath();
+      const sandG = ctx.createLinearGradient(955, 0, W, 0);
+      if (isLight) { sandG.addColorStop(0, '#e5c88e'); sandG.addColorStop(0.35, '#dbb36d'); sandG.addColorStop(1, '#c89852'); }
+      else { sandG.addColorStop(0, '#5a462c'); sandG.addColorStop(1, '#3d2f1d'); }
+      ctx.fillStyle = sandG; ctx.fill();
+      ctx.strokeStyle = isLight ? '#7c4d1a' : '#a18254'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.clip();
+      // Subtle Sahara sand dune ridge lines
+      ctx.strokeStyle = isLight ? 'rgba(146,84,22,0.22)' : 'rgba(251,191,36,0.14)'; ctx.lineWidth = 1.6;
+      for (let dy = 40; dy < H; dy += 48) {
+        ctx.beginPath(); ctx.moveTo(960, dy); ctx.quadraticCurveTo(1110, dy - 18, W, dy + 10); ctx.stroke();
+      }
+      ctx.restore();
 
-      ctx.fillStyle = ok; ctx.globalAlpha = 0.16; ctx.fillRect(0, 0, 1045, 62); ctx.globalAlpha = 1;
-      ctx.strokeStyle = ok; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.moveTo(0, 62); ctx.lineTo(1045, 62); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = ok; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('★ 北方返航安全线（冲破逆风封锁！）', 24, 38);
+      // Foaming reef hazard ring around Cape Bojador
+      const reefPulse = 42 + Math.sin(mapTick * 0.08) * 5;
+      ctx.fillStyle = 'rgba(220,38,38,0.22)'; ctx.beginPath(); ctx.arc(952, 348, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(952, 348, reefPulse, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      // High-contrast Sahara & Cape Bojador labels (dark brown ink + crisp halo!)
+      ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(15,23,42,0.85)'; ctx.lineWidth = 3.5;
+      ctx.strokeText('西非 · 撒哈拉海岸', 1158, 195);
+      ctx.fillStyle = isLight ? '#5c3310' : '#fde68a'; ctx.fillText('西非 · 撒哈拉海岸', 1158, 195);
+      ctx.font = 'bold 14px sans-serif';
+      ctx.strokeText('⚠ 博哈多尔角浅滩暗礁', 1110, 354);
+      ctx.fillStyle = isLight ? '#b91c1c' : '#fca5a5'; ctx.fillText('⚠ 博哈多尔角浅滩暗礁', 1110, 354);
 
-      const ink = isLight ? '#0f172a' : '#f8fafc';
-      ctx.fillStyle = isLight ? 'rgba(255,255,255,0.95)' : 'rgba(15,23,42,0.92)'; ctx.strokeStyle = isLight ? '#cbd5e1' : '#475569'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(20, 78, 322, 88, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ink; ctx.font = 'bold 14px sans-serif'; ctx.fillText('↙ 东北信风 + 加那利寒流（自北向南）', 32, 103);
-      ctx.fillStyle = isLight ? '#15803d' : '#4ade80'; ctx.font = '600 13px sans-serif'; ctx.fillText('● 绿船：葡萄牙拉丁帆卡拉维尔（Z字抢风）', 32, 128);
-      ctx.fillStyle = isLight ? '#dc2626' : '#f87171'; ctx.fillText('● 红船：旧式方帆巴卡船（顶风失速倒退）', 32, 152);
+      // 3. Northern Breakthrough Finish Zone
+      ctx.fillStyle = isLight ? 'rgba(22,163,74,0.22)' : 'rgba(34,197,94,0.18)'; ctx.fillRect(0, 0, 1045, 58);
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.4; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.moveTo(0, 58); ctx.lineTo(1045, 58); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'left';
+      ctx.strokeStyle = 'rgba(6,78,59,0.85)'; ctx.lineWidth = 3.5;
+      ctx.strokeText('★ 北方返航安全线（冲破逆风封锁，成功北返欧洲！）', 24, 36);
+      ctx.fillText('★ 北方返航安全线（冲破逆风封锁，成功北返欧洲！）', 24, 36);
+
+      // 4. Left-Edge Northward Progress Ruler
+      const rulerX = 36, rTop = 185, rBot = 535;
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rulerX, rTop); ctx.lineTo(rulerX, rBot); ctx.stroke();
+      const carProg = Math.max(0, Math.min(1, (495 - zCaravel.y) / (495 - 68)));
+      const cyMark = rBot - carProg * (rBot - rTop);
+      ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(rulerX, cyMark, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('北', rulerX, rTop - 10); ctx.fillText('南', rulerX, rBot + 15);
+      ctx.fillText(`${Math.round(carProg * 100)}%`, rulerX, cyMark - 10);
+
+      // 5. Crisp High-Contrast Legend Card
+      ctx.fillStyle = isLight ? 'rgba(255,255,255,0.96)' : 'rgba(15,23,42,0.94)'; ctx.strokeStyle = isLight ? '#cbd5e1' : '#475569'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(62, 72, 344, 92, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ink; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('↙ 东北信风 + 加那利寒流（自北向南顶头吹）', 76, 97);
+      ctx.fillStyle = isLight ? '#15803d' : '#4ade80'; ctx.font = '600 13px sans-serif'; ctx.fillText('● 卡拉维尔（拉丁三角帆）：52° 斜切 Z 字稳步北上', 76, 122);
+      ctx.fillStyle = isLight ? '#dc2626' : '#f87171'; ctx.fillText('● 传统方帆巴卡船：无法斜切顶风，失速原地倒退', 76, 147);
 
       if (!zCaravel.reached) {
         const tackRad = (zCaravel.tackDir * 52 * Math.PI) / 180;
@@ -2656,63 +2833,102 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
         zCaravel.sailSide += (-zCaravel.tackDir - zCaravel.sailSide) * 0.14;
         if (mapTick % 3 === 0) zCaravel.trail.push({ x: zCaravel.x, y: zCaravel.y, tack: zCaravel.tackDir });
         if (zMode === 'auto') {
-          if (zCaravel.tackDir === -1 && zCaravel.x < 240) triggerTack();
-          if (zCaravel.tackDir === 1 && zCaravel.x > 820) triggerTack();
+          if (zCaravel.tackDir === -1 && zCaravel.x < 250) triggerTack();
+          if (zCaravel.tackDir === 1 && zCaravel.x > 815) triggerTack();
         } else {
-          if (zCaravel.x < 65) { zCaravel.x = 65; triggerTack(); }
+          if (zCaravel.x < 85) { zCaravel.x = 85; triggerTack(); }
           if (zCaravel.x > 880) { zCaravel.x = 880; triggerTack(); }
         }
-        if (zCaravel.y <= 68) { zCaravel.reached = true; setTimeout(() => { if (zMode === 'auto') resetZRace(); }, 2400); }
+        if (zCaravel.y <= 68) { zCaravel.reached = true; setTimeout(() => { if (zMode === 'auto') resetZRace(); }, 2600); }
       }
       zBarca.x += Math.sin(mapTick * 0.07) * 0.35 * rate;
-      zBarca.y = Math.min(540, Math.max(460, zBarca.y + 0.18 * rate));
+      zBarca.y = Math.min(535, Math.max(460, zBarca.y + 0.18 * rate));
 
+      // 6. Crisp Z-Tack Trail + Rounded Turn Callout Pills
       for (let i = 1; i < zCaravel.trail.length; i++) {
         const p0 = zCaravel.trail[i - 1], p1 = zCaravel.trail[i];
-        ctx.strokeStyle = p1.tack === -1 ? primary : ok; ctx.lineWidth = 4; ctx.setLineDash([9, 6]);
+        ctx.strokeStyle = p1.tack === -1 ? '#fde047' : '#4ade80'; ctx.lineWidth = 4.2; ctx.setLineDash([10, 6]);
         ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke(); ctx.setLineDash([]);
         if (p1.isTurn) {
-          ctx.fillStyle = warn; ctx.beginPath(); ctx.arc(p1.x, p1.y, 8, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = fg; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = p1.x < 500 ? 'left' : 'right';
-          ctx.fillText(`第 ${p1.turnNum} 次换舷：斜桁甩到另一侧！`, p1.x + (p1.x < 500 ? 14 : -14), p1.y + 5);
+          ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(p1.x, p1.y, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const txt = `第 ${p1.turnNum} 次迎风换舷（斜桁甩向另一舷）`;
+          ctx.font = 'bold 12px sans-serif';
+          const tw = ctx.measureText(txt).width + 16;
+          const bx = p1.x < 500 ? p1.x + 14 : p1.x - 14 - tw, by = p1.y - 13;
+          ctx.fillStyle = 'rgba(15,23,42,0.90)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.roundRect(bx, by, tw, 26, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fef3c7'; ctx.textAlign = 'left'; ctx.fillText(txt, bx + 8, by + 17);
         }
       }
 
-      // Barca (Red)
+      // 7. Old Square-Rigged Barca (Detailed Top-Down Hull + Fluttering Luffed Sail)
       ctx.save(); ctx.translate(zBarca.x, zBarca.y);
-      ctx.fillStyle = '#991b1b'; ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -30); ctx.quadraticCurveTo(16, -6, 13, 26); ctx.lineTo(-13, 26); ctx.quadraticCurveTo(-16, -6, 0, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(-26, -4); ctx.quadraticCurveTo(0, 6 + Math.sin(mapTick * 0.4) * 6, 26, -4); ctx.stroke();
-      ctx.fillStyle = err; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('传统方帆：顶风失速被吹退！', 0, 48);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-10, -24); ctx.lineTo(-14, -42); ctx.moveTo(10, -24); ctx.lineTo(14, -42); ctx.stroke();
+      // Hull & planked deck
+      ctx.fillStyle = '#7f1d1d'; ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(0, -32); ctx.quadraticCurveTo(18, -8, 15, 28); ctx.lineTo(-15, 28); ctx.quadraticCurveTo(-18, -8, 0, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.quadraticCurveTo(13, -6, 11, 22); ctx.lineTo(-11, 22); ctx.quadraticCurveTo(-13, -6, 0, -26); ctx.closePath(); ctx.fill();
+      // Luffing square sail blown backwards by headwind
+      const flutter = Math.sin(mapTick * 0.45) * 6;
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-28, -4); ctx.lineTo(28, -4); ctx.stroke();
+      ctx.fillStyle = 'rgba(254,249,195,0.92)'; ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-26, -4); ctx.quadraticCurveTo(0, 14 + flutter, 26, -4); ctx.quadraticCurveTo(0, 6 + flutter * 0.4, -26, -4); ctx.fill(); ctx.stroke();
+      // Crisp red status badge
+      ctx.fillStyle = 'rgba(127,29,29,0.92)'; ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(-84, 34, 168, 24, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('传统方帆：顶风失速倒退', 0, 50);
       ctx.restore();
 
-      // Detailed Caravel with Force Vectors
+      // 8. Detailed Top-Down Portuguese Caravel with Labeled ±45° No-Go Zone & Force Vectors!
       ctx.save(); ctx.translate(zCaravel.x, zCaravel.y);
-      const cAng = (zCaravel.tackDir * 52 * Math.PI) / 180; ctx.rotate(cAng);
-      ctx.save(); ctx.rotate(-cAng); ctx.fillStyle = 'rgba(239,68,68,0.11)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 82, -Math.PI / 2 - 0.84, -Math.PI / 2 + 0.84); ctx.closePath(); ctx.fill(); ctx.restore();
-      ctx.fillStyle = '#92400e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(0, -38); ctx.quadraticCurveTo(17, -10, 14, 32); ctx.lineTo(-14, 32); ctx.quadraticCurveTo(-17, -10, 0, -38); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = blue; ctx.lineWidth = 4; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(0, -28); ctx.lineTo(0, 26); ctx.stroke(); ctx.setLineDash([]);
-      ctx.strokeStyle = warn; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(zCaravel.turnAnim > 0.1 ? zCaravel.tackDir * 14 : 0, 45); ctx.stroke();
+      const cAng = (zCaravel.tackDir * 52 * Math.PI) / 180;
+      // Fixed-north ±45° No-Go Zone Arc (clearly labeled!)
+      ctx.fillStyle = 'rgba(239,68,68,0.20)'; ctx.strokeStyle = 'rgba(252,165,165,0.75)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 88, -Math.PI / 2 - 0.785, -Math.PI / 2 + 0.785); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fee2e2'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('±45° 逆风禁区', 0, -64);
+
+      ctx.rotate(cAng);
+      // Foaming V-wake behind moving Caravel
+      ctx.strokeStyle = 'rgba(255,255,255,0.62)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-12, 34); ctx.lineTo(-24, 64); ctx.moveTo(12, 34); ctx.lineTo(24, 64); ctx.stroke();
+      // Sculpted oak hull + light timber deck planking
+      ctx.fillStyle = '#6b3410'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(0, -42); ctx.quadraticCurveTo(18, -12, 14, 34); ctx.lineTo(-14, 34); ctx.quadraticCurveTo(-18, -12, 0, -42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d6a86e';
+      ctx.beginPath(); ctx.moveTo(0, -35); ctx.quadraticCurveTo(13, -10, 10, 28); ctx.lineTo(-10, 28); ctx.quadraticCurveTo(-13, -10, 0, -35); ctx.closePath(); ctx.fill();
+      // Underwater deep keel dashed line
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5; ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(0, 26); ctx.stroke(); ctx.setLineDash([]);
+      // Hinged Rudder at stern
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(0, 34); ctx.lineTo(zCaravel.turnAnim > 0.1 ? zCaravel.tackDir * 14 : 0, 48); ctx.stroke();
+      // Curved Lateen Sail + Order of Christ Cross + Oak Diagonal Yard
       const side = zCaravel.sailSide;
-      ctx.fillStyle = 'rgba(255,251,235,0.96)'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-side * 3, -26); ctx.quadraticCurveTo(side * 28, -2, side * 19, 26); ctx.quadraticCurveTo(side * 9, 4, -side * 3, -26); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(-side * 3, -26); ctx.lineTo(side * 19, 26); ctx.stroke();
-      ctx.strokeStyle = ok; ctx.fillStyle = ok; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(0, -42); ctx.lineTo(0, -76); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-6, -68); ctx.lineTo(0, -80); ctx.lineTo(6, -68); ctx.fill();
-      ctx.strokeStyle = blue; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-side * 34, 4); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,251,235,0.97)'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-side * 3, -30); ctx.quadraticCurveTo(side * 34, -2, side * 21, 30); ctx.quadraticCurveTo(side * 10, 4, -side * 3, -30); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(side * 12, -8); ctx.lineTo(side * 12, 6); ctx.moveTo(side * 6, -1); ctx.lineTo(side * 18, -1); ctx.stroke();
+      ctx.strokeStyle = '#5c2c0c'; ctx.lineWidth = 4.0; ctx.beginPath(); ctx.moveTo(-side * 3, -30); ctx.lineTo(side * 21, 30); ctx.stroke();
+      // Forward thrust vector (green)
+      ctx.strokeStyle = '#4ade80'; ctx.fillStyle = '#4ade80'; ctx.lineWidth = 3.6;
+      ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(0, -84); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-7, -74); ctx.lineTo(0, -88); ctx.lineTo(7, -74); ctx.closePath(); ctx.fill();
+      // Keel lateral resistance vector (cyan)
+      ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = '#38bdf8'; ctx.lineWidth = 3.0;
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-side * 38, 4); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-side * 31, -2); ctx.lineTo(-side * 42, 4); ctx.lineTo(-side * 31, 10); ctx.closePath(); ctx.fill();
       ctx.restore();
 
       if (zCaravel.turnAnim > 0.08) {
-        ctx.fillStyle = warn; ctx.fillRect(360, H - 52, 480, 36);
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(350, H - 54, 520, 38, 10); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('⚡ 正在迎风换舷：满舵切过顶风，将斜桁大三角帆甩至另一舷！', 600, H - 29);
+        ctx.fillText('⚡ 正在迎风换舷：满舵切过正顶风，水手拉索将长斜桁甩向另一舷！', 610, H - 30);
       }
       document.getElementById('ztack-metrics').textContent = zCaravel.reached
         ? '✓ 卡拉维尔 Z 字抢风成功突破！传统方帆仍困在原地'
-        : `卡拉维尔（${zCaravel.tackDir === -1 ? '西北切出' : '东北切回'} · 净向北 +3.6 节）｜ 传统方帆（倒退 -1.1 节）`;
+        : `卡拉维尔（52° ${zCaravel.tackDir === -1 ? '左舷切出' : '右舷切回'} · 净向北 +3.6 节）｜ 传统方帆（顶风倒退 -1.1 节）`;
     }
 
     function drawPhysicsCanvas() {
@@ -2720,42 +2936,77 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
       if (!canvas) return;
       const W = 1280, H = 540, ctx = setupHiDPI(canvas, W, H);
       const isLight = detectLightTheme();
-      const fg = isLight ? '#0f172a' : '#f8fafc', muted = isLight ? '#475569' : '#94a3b8', ok = isLight ? '#15803d' : '#22c55e', warn = isLight ? '#d97706' : '#f59e0b', err = isLight ? '#dc2626' : '#ef4444', blue = isLight ? '#0284c7' : '#38bdf8';
+      const fg = isLight ? '#0f172a' : '#f8fafc', muted = isLight ? '#475569' : '#94a3b8';
+      const ok = isLight ? '#15803d' : '#4ade80', warn = isLight ? '#d97706' : '#fbbf24', err = isLight ? '#dc2626' : '#f87171', blue = isLight ? '#0284c7' : '#38bdf8', purple = isLight ? '#7e22ce' : '#c084fc';
       const windDeg = Number(document.getElementById('phys-angle').value);
       const autoTrim = document.getElementById('phys-autotrim').checked;
       let trimDeg = Number(document.getElementById('phys-trim').value);
       const idealTrim = Math.max(12, Math.min(82, Math.round(windDeg * 0.45)));
       if (autoTrim) { trimDeg = idealTrim; document.getElementById('phys-trim').value = trimDeg; }
-      document.getElementById('phys-angle-val').textContent = `${windDeg}°（${windDeg < 45 ? '逆风禁区' : windDeg <= 75 ? '斜顶抢风' : windDeg <= 115 ? '横风高速' : '顺风'}）`;
+      document.getElementById('phys-angle-val').textContent = `${windDeg}°（${windDeg < 45 ? '逆风禁区' : windDeg <= 75 ? '斜顶抢风' : windDeg <= 115 ? '横风极速' : '顺风推进'}）`;
 
-      ctx.fillStyle = isLight ? '#f8fafc' : '#0f172a'; ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = cssVar('--border', '#334155'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(740, 20); ctx.lineTo(740, H - 20); ctx.stroke();
+      // Clean blueprint background with subtle engineering grid
+      ctx.fillStyle = isLight ? '#f4f8fc' : '#0b1324'; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = isLight ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.10)'; ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 40) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 0; gy < H; gy += 40) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+      ctx.strokeStyle = isLight ? '#cbd5e1' : '#334155'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(740, 16); ctx.lineTo(740, H - 16); ctx.stroke();
 
-      const cx = 370, cy = 285, windRad = (windDeg * Math.PI) / 180, wx = -Math.sin(windRad), wy = Math.cos(windRad);
-      ctx.fillStyle = fg; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('俯视力学剖面：拉丁三角帆如何像“机翼”产生向前升力', 26, 36);
-      ctx.strokeStyle = isLight ? 'rgba(100,116,139,0.28)' : 'rgba(148,163,184,0.25)'; ctx.lineWidth = 2;
-      for (let i = -4; i <= 4; i++) {
-        const px = -wy, py = wx, bx = cx + px * i * 52 - wx * 220, by = cy + py * i * 52 - wy * 220;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + wx * 440, by + wy * 440); ctx.stroke();
-        const mx = bx + wx * 90, my = by + wy * 90, ang = Math.atan2(wy, wx);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx - 10 * Math.cos(ang - 0.5), my - 10 * Math.sin(ang - 0.5)); ctx.moveTo(mx, my); ctx.lineTo(mx - 10 * Math.cos(ang + 0.5), my - 10 * Math.sin(ang + 0.5)); ctx.stroke();
-      }
+      const cx = 375, cy = 290, windRad = (windDeg * Math.PI) / 180, wx = -Math.sin(windRad), wy = Math.cos(windRad);
+      ctx.fillStyle = fg; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('① 俯视气动剖面：拉丁帆机翼升力与“平行四边形分解”', 24, 34);
+      ctx.fillStyle = muted; ctx.font = '12px sans-serif';
+      ctx.fillText('气流绕过弯曲帆面：背风面流速快→低压吸力(-)；迎风面流速慢→高压推力(+)', 24, 54);
 
       const inNoGo = windDeg < 45, trimErr = Math.abs(trimDeg - idealTrim), eff = inNoGo ? 0 : Math.max(0.15, 1 - trimErr / 65);
-      const driveMag = inNoGo ? 0 : Math.round(eff * (windDeg < 120 ? 150 : 125));
-      const sideMag = inNoGo ? 0 : Math.round(eff * Math.max(18, (1 - windDeg / 180) * 140));
+      const driveMag = inNoGo ? 0 : Math.round(eff * (windDeg < 120 ? 148 : 128));
+      const sideMag = inNoGo ? 0 : Math.round(eff * Math.max(18, (1 - windDeg / 180) * 136));
 
-      ctx.fillStyle = isLight ? '#d6c3a5' : '#5c4328'; ctx.strokeStyle = fg; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(cx, cy - 120); ctx.quadraticCurveTo(cx + 52, cy - 34, cx + 40, cy + 108); ctx.lineTo(cx - 40, cy + 108); ctx.quadraticCurveTo(cx - 52, cy - 34, cx, cy - 120); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = blue; ctx.lineWidth = 7; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.moveTo(cx, cy - 90); ctx.lineTo(cx, cy + 92); ctx.stroke(); ctx.setLineDash([]);
+      // Curved Bernoulli Airflow Streamlines bending around the sail!
+      const px = -wy, py = wx;
+      for (let i = -4; i <= 4; i++) {
+        const bx = cx + px * i * 48 - wx * 225, by = cy + py * i * 48 - wy * 225;
+        const ex = bx + wx * 450, ey = by + wy * 450;
+        const mx = (bx + ex) * 0.5, my = (by + ey) * 0.5;
+        // Deflect streamlines smoothly around the curved sail when generating lift
+        const bend = (!inNoGo && Math.abs(i) <= 2) ? (i <= 0 ? -24 : 16) : 0;
+        ctx.strokeStyle = (!inNoGo && i === -1) ? (isLight ? 'rgba(2,132,199,0.65)' : 'rgba(56,189,248,0.65)') : (isLight ? 'rgba(71,85,105,0.28)' : 'rgba(148,163,184,0.24)');
+        ctx.lineWidth = (!inNoGo && i === -1) ? 2.6 : 1.7;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(mx + px * bend, my + py * bend, ex, ey); ctx.stroke();
+        // Wind arrowhead near entry
+        const ax = bx + wx * 85, ay = by + wy * 85, ang = Math.atan2(wy, wx);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - 9 * Math.cos(ang - 0.5), ay - 9 * Math.sin(ang - 0.5)); ctx.moveTo(ax, ay); ctx.lineTo(ax - 9 * Math.cos(ang + 0.5), ay - 9 * Math.sin(ang + 0.5)); ctx.stroke();
+      }
 
+      // Detailed Sculpted Wooden Ship Deck (Top-Down)
+      ctx.fillStyle = '#6b3410'; ctx.strokeStyle = fg; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx, cy - 126); ctx.quadraticCurveTo(cx + 56, cy - 34, cx + 42, cy + 114); ctx.lineTo(cx - 42, cy + 114); ctx.quadraticCurveTo(cx - 56, cy - 34, cx, cy - 126); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isLight ? '#e4c99e' : '#785634';
+      ctx.beginPath(); ctx.moveTo(cx, cy - 114); ctx.quadraticCurveTo(cx + 46, cy - 30, cx + 34, cy + 104); ctx.lineTo(cx - 34, cy + 104); ctx.quadraticCurveTo(cx - 46, cy - 30, cx, cy - 114); ctx.closePath(); ctx.fill();
+      // Deck plank seams
+      ctx.strokeStyle = isLight ? 'rgba(120,68,24,0.28)' : 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1;
+      [-22, -11, 11, 22].forEach(ox => { ctx.beginPath(); ctx.moveTo(cx + ox, cy - 75); ctx.lineTo(cx + ox, cy + 102); ctx.stroke(); });
+      // Underwater Deep Keel centerline
+      ctx.strokeStyle = blue; ctx.lineWidth = 6.5; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.moveTo(cx, cy - 92); ctx.lineTo(cx, cy + 92); ctx.stroke(); ctx.setLineDash([]);
+
+      // Curved Lateen Sail Airfoil + Pressure Zones
       const trimRad = (trimDeg * Math.PI) / 180;
-      const sx1 = cx + Math.sin(trimRad) * 28, sy1 = cy - 22 - Math.cos(trimRad) * 28;
-      const sx2 = cx - Math.sin(trimRad) * 124, sy2 = cy - 22 + Math.cos(trimRad) * 124;
-      const midX = (sx1 + sx2) / 2 - Math.cos(trimRad) * (inNoGo ? 3 : 26), midY = (sy1 + sy2) / 2 - Math.sin(trimRad) * (inNoGo ? 3 : 26);
-      if (!inNoGo) { ctx.fillStyle = 'rgba(56,189,248,0.24)'; ctx.beginPath(); ctx.arc(midX - 16, midY, 38, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = blue; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('背风面低压吸力区', midX - 38, midY + 4); }
-      ctx.strokeStyle = inNoGo ? err : (isLight ? '#d97706' : '#facc15'); ctx.lineWidth = 6.5; ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.quadraticCurveTo(midX, midY, sx2, sy2); ctx.stroke();
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(cx, cy - 20, 6, 0, Math.PI * 2); ctx.fill();
+      const sx1 = cx + Math.sin(trimRad) * 32, sy1 = cy - 22 - Math.cos(trimRad) * 32;
+      const sx2 = cx - Math.sin(trimRad) * 126, sy2 = cy - 22 + Math.cos(trimRad) * 126;
+      const midX = (sx1 + sx2) / 2 - Math.cos(trimRad) * (inNoGo ? 3 : 30), midY = (sy1 + sy2) / 2 - Math.sin(trimRad) * (inNoGo ? 3 : 30);
+      if (!inNoGo) {
+        // Low-pressure suction bubble on leeward side (-)
+        const lpG = ctx.createRadialGradient(midX - 24, midY, 4, midX - 24, midY, 44);
+        lpG.addColorStop(0, 'rgba(2,132,199,0.34)'); lpG.addColorStop(1, 'rgba(2,132,199,0)');
+        ctx.fillStyle = lpG; ctx.beginPath(); ctx.arc(midX - 24, midY, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = blue; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('低压吸力区 (-)', midX - 42, midY + 4);
+        ctx.fillStyle = warn; ctx.textAlign = 'left';
+        ctx.fillText('高压推面 (+)', midX + 52, midY + 8);
+      }
+      ctx.strokeStyle = inNoGo ? err : (isLight ? '#b45309' : '#facc15'); ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx1, sy1); ctx.quadraticCurveTo(midX, midY, sx2, sy2); ctx.stroke();
+      ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(cx, cy - 20, 7, 0, Math.PI * 2); ctx.fill();
 
       function drawVec(x1, y1, x2, y2, col, txt, dx = 8, dy = 4) {
         if (Math.hypot(x2 - x1, y2 - y1) < 8) return;
@@ -2763,39 +3014,93 @@ const RIVERS_ENC = "aoAaHFFB@@AD?B@FHJRDL@DADA@?B?DABCDABBD;tbCzBNBHDJFNDVBNBHFD
         ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 12 * Math.cos(ang - 0.45), y2 - 12 * Math.sin(ang - 0.45)); ctx.lineTo(x2 - 12 * Math.cos(ang + 0.45), y2 - 12 * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
-        ctx.font = 'bold 14px sans-serif'; ctx.textAlign = x2 < x1 ? 'right' : 'left'; ctx.fillText(txt, x2 + dx, y2 + dy);
+        ctx.font = 'bold 13px sans-serif'; ctx.textAlign = x2 < x1 ? 'right' : 'left'; ctx.fillText(txt, x2 + dx, y2 + dy);
       }
 
       if (!inNoGo) {
-        drawVec(cx, cy - 20, cx, cy - 20 - driveMag, ok, `前进推力 (${Math.round(eff * 100)}%)`, 10, 5);
-        drawVec(cx, cy - 20, cx - sideMag, cy - 20, warn, '风的横向侧推力', -10, -8);
-        drawVec(cx, cy + 28, cx + sideMag, cy + 28, blue, '水下龙骨抗侧滑反力', 10, 5);
+        // True Parallelogram Force Decomposition: Total Lift -> Forward Drive + Lateral Heeling Force!
+        const ox = cx, oy = cy - 20;
+        const totX = ox - sideMag, totY = oy - driveMag;
+        ctx.strokeStyle = isLight ? 'rgba(126,34,206,0.45)' : 'rgba(192,132,252,0.45)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(totX, totY); ctx.lineTo(ox, totY); ctx.moveTo(totX, totY); ctx.lineTo(totX, oy); ctx.stroke(); ctx.setLineDash([]);
+        drawVec(ox, oy, totX, totY, purple, '总气动升力', -8, -6);
+        drawVec(ox, oy, ox, oy - driveMag, ok, `前进推力 (${Math.round(eff * 100)}%)`, 10, 4);
+        drawVec(ox, oy, ox - sideMag, oy, warn, '横向侧推力', -10, 16);
+        drawVec(cx, cy + 36, cx + sideMag, cy + 36, blue, '水下龙骨抗侧滑反力', 10, 5);
       } else {
-        ctx.fillStyle = err; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚠ 0°–45° 逆风禁区：帆面失速，请把船首偏转到 48° 以上！', cx, 78);
+        ctx.fillStyle = isLight ? 'rgba(254,226,226,0.94)' : 'rgba(127,29,29,0.90)'; ctx.strokeStyle = err; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(120, 74, 510, 38, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = isLight ? '#b91c1c' : '#fecaca'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⚠ 0°–45° 逆风禁区：帆面吹瘪失速，请向右拖动滑块至 48° 以上！', 375, 98);
       }
 
-      const rx = 1010, ry = 310;
-      ctx.fillStyle = fg; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('正面横截面：水下深龙骨如何锁死横漂？', 770, 36);
-      ctx.fillStyle = isLight ? 'rgba(56,189,248,0.22)' : 'rgba(14,116,144,0.28)'; ctx.fillRect(765, ry, 490, 210);
-      ctx.strokeStyle = blue; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(765, ry); ctx.lineTo(1255, ry); ctx.stroke();
-      const heel = inNoGo ? 0 : -(sideMag / 140) * 0.24;
-      ctx.save(); ctx.translate(rx, ry); ctx.rotate(heel);
-      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -210); ctx.stroke();
-      ctx.fillStyle = 'rgba(254,243,199,0.92)'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, -195); ctx.quadraticCurveTo(-52, -120, -28, -36); ctx.lineTo(0, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#7c3f14'; ctx.strokeStyle = fg; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(-64, -22); ctx.lineTo(64, -22); ctx.quadraticCurveTo(54, 42, 10, 56); ctx.lineTo(10, 128); ctx.lineTo(-10, 128); ctx.lineTo(-10, 56); ctx.quadraticCurveTo(-54, 42, -64, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = blue; ctx.fillRect(-8, 56, 16, 70);
-      ctx.restore();
-      if (!inNoGo) {
-        drawVec(rx - 30, ry - 115, rx - 30 - sideMag * 0.75, ry - 115, warn, '高空侧风推力', -8, -8);
-        drawVec(rx + 12, ry + 95, rx + 12 + sideMag * 0.75, ry + 95, blue, '水下龙骨反推抵消', 8, 5);
+      // RIGHT PANEL: Museum Naval-Architecture Hull & Deep Keel Cross-Section!
+      const rx = 1010, ry = 318;
+      const heelDeg = inNoGo ? 0 : Math.round((sideMag / 140) * 16);
+      ctx.fillStyle = fg; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('② 正面横截面：水下深龙骨 + 压舱石如何锁死横漂？', 766, 34);
+      ctx.fillStyle = muted; ctx.font = '12px sans-serif';
+      ctx.fillText(`当前船体横倾角：${heelDeg}°（底舱压舱石拉低重心防倾覆，深龙骨抵消侧推）`, 766, 54);
+
+      // Layered translucent seawater
+      const waterG = ctx.createLinearGradient(0, ry, 0, H);
+      if (isLight) { waterG.addColorStop(0, 'rgba(56,189,248,0.32)'); waterG.addColorStop(1, 'rgba(2,132,199,0.44)'); }
+      else { waterG.addColorStop(0, 'rgba(14,116,144,0.38)'); waterG.addColorStop(1, 'rgba(7,44,82,0.62)'); }
+      ctx.fillStyle = waterG; ctx.fillRect(762, ry, 496, H - ry - 14);
+      ctx.strokeStyle = blue; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let wx2 = 762; wx2 <= 1258; wx2 += 12) {
+        const wy2 = ry + Math.sin(wx2 * 0.08) * 2.5;
+        if (wx2 === 762) ctx.moveTo(wx2, wy2); else ctx.lineTo(wx2, wy2);
       }
-      ctx.fillStyle = muted; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('就像冰刀挡住冰面打滑：横向力被深龙骨抵消，剩余推力全变成向前切风！', 1010, H - 18);
-      document.getElementById('physics-note').innerHTML = inNoGo
-        ? `<strong class="text-[var(--error)]">夹角过小（${windDeg}°）：</strong>正顶逆风无法形成压差升力，请拖动滑块至 48° 以上查看完整受力分解！`
-        : `<strong class="text-[var(--success)]">完美受力平衡：</strong>左图三角帆产生“向前+向侧”的机翼升力；右图水下深龙骨死死抵住横向海水，迫使船体稳步沿绿色方向逆风前进！`;
+      ctx.stroke();
+
+      const heel = -(heelDeg * Math.PI) / 180;
+      ctx.save(); ctx.translate(rx, ry); ctx.rotate(heel);
+      // Shroud rigging ropes supporting mast
+      ctx.strokeStyle = isLight ? '#64748b' : '#94a3b8'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, -205); ctx.lineTo(-64, -22); ctx.moveTo(0, -205); ctx.lineTo(64, -22); ctx.stroke();
+      // Oak Mast
+      ctx.strokeStyle = '#6b3410'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(0, -214); ctx.stroke();
+      // Curved Sail with cloth seams
+      ctx.fillStyle = 'rgba(255,251,235,0.96)'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(0, -198); ctx.quadraticCurveTo(-58, -118, -32, -36); ctx.lineTo(0, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(180,83,9,0.28)'; ctx.lineWidth = 1.2;
+      [-150, -110, -70].forEach(sy => { ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(-36, sy); ctx.stroke(); });
+
+      // Detailed Naval-Architecture Cross-Section Hull (Oak Outer Shell + Interior Cabin + Ballast Stones + Deep Oak Keel!)
+      ctx.fillStyle = '#6b3410'; ctx.strokeStyle = fg; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(-66, -24); ctx.lineTo(66, -24); ctx.quadraticCurveTo(56, 44, 12, 58); ctx.lineTo(10, 128); ctx.lineTo(-10, 128); ctx.lineTo(-12, 58); ctx.quadraticCurveTo(-56, 44, -66, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Interior hold cutaway
+      ctx.fillStyle = isLight ? '#f1e4cf' : '#2d2116';
+      ctx.beginPath(); ctx.moveTo(-54, -18); ctx.lineTo(54, -18); ctx.quadraticCurveTo(44, 34, 0, 44); ctx.quadraticCurveTo(-44, 34, -54, -18); ctx.closePath(); ctx.fill();
+      // Deck plank beam
+      ctx.fillStyle = '#92400e'; ctx.fillRect(-66, -26, 132, 8);
+      // Heavy Ballast Stones (压舱石) at bottom of bilge
+      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
+      [[-18, 28], [-6, 33], [6, 33], [18, 28], [0, 24]].forEach(([bx, by]) => { ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+      // Deep Underwater Keel Highlight
+      ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 1.6;
+      ctx.fillRect(-8, 58, 16, 68); ctx.strokeRect(-8, 58, 16, 68);
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('压舱石', 0, 14);
+      ctx.restore();
+
+      if (!inNoGo) {
+        drawVec(rx - 36, ry - 115, rx - 36 - sideMag * 0.72, ry - 115, warn, '高空侧风推力', -8, -8);
+        drawVec(rx + 14, ry + 95, rx + 14 + sideMag * 0.72, ry + 95, blue, '水下龙骨抗侧滑反推', 8, 5);
+      }
+      ctx.fillStyle = fg; ctx.font = '600 12.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('深龙骨如冰刀卡住海水抵消侧滑，压舱石防侧翻，合力全化为前向推力！', 1010, H - 22);
+
+      const modeText = inNoGo
+        ? `<strong class="text-[var(--error)]">逆风禁区（${windDeg}°）：</strong>正顶来风时帆面像旗帜一样抖动失速，无法形成压差升力。请将来风角调到 <strong>48° 以上</strong>观察完整平行四边形受力分解！`
+        : windDeg <= 75
+          ? `<strong class="text-[var(--success)]">斜顶抢风状态（${windDeg}°）：</strong>拉丁三角帆绷紧成弯曲机翼，产生斜向前的<strong>紫色总气动升力</strong>；按平行四边形分解为“绿色前进推力 + 橙色横向侧推”，后者被水下深龙骨（蓝色反力）抵消，船体就能顶着逆风斜向前进！`
+          : windDeg <= 115
+            ? `<strong class="text-[var(--primary)]">横风极速状态（${windDeg}°）：</strong>机翼升力效率最高、横向侧推减小，是卡拉维尔帆船航速最快的黄金受风角！`
+            : `<strong class="text-[var(--warning)]">顺风推进状态（${windDeg}°）：</strong>此时风直接从后方推帆前行，横倾几乎消失——这也是哥伦布在加那利群岛把三角帆改成大方帆以吃满东北信风的原因。`;
+      document.getElementById('physics-note').innerHTML = modeText;
     }
     ['phys-angle', 'phys-trim', 'phys-autotrim'].forEach(id => {
       document.getElementById(id).addEventListener('input', drawPhysicsCanvas);
